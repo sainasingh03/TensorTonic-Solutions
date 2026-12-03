@@ -2,20 +2,15 @@ import math
 
 def gaussian_kernel(size, sigma):
     center = size // 2
-    kernel = [[0.0] * size for _ in range(size)]
+    kernel = []
     total = 0.0
-
-    for i in range(size):
-        for j in range(size):
-            x = i - center
-            y = j - center
-
-            weight = math.exp(-(x*x + y*y) / (2 * sigma * sigma))
-            kernel[i][j] = weight
+    for row in range(size):
+        kernel_row = []
+        for column in range(size):
+            x = column - center
+            y = row - center
+            weight = math.exp(-(x * x + y * y) / (2 * sigma * sigma))
+            kernel_row.append(weight)
             total += weight
-
-    for i in range(size):
-        for j in range(size):
-            kernel[i][j] /= total
-
-    return kernel
+        kernel.append(kernel_row)
+    return [[weight / total for weight in row] for row in kernel]
