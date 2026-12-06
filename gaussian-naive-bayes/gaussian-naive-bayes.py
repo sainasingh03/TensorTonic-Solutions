@@ -1,53 +1,81 @@
 import math
-from collections import defaultdict
 
-def gaussian_naive_bayes(X_train, y_train, X_test):
-    classes = sorted(set(y_train))
-    n = len(y_train)
+def gaussian_naive_bayes(X_train: list, y_train: list, X_test: list) -> list:
+    """
+    Returns a predicted class label for every test sample.
+    """
+    # Epsilon factor to avoid var == 0 (causing zero division or log (0) error)
+    
     eps = 1e-9
 
-    stats = {}
+    # No.of features and total training instances
+    d = len(X_train[0])
+    total = len(X_train)
+    
+    P = {}
 
-    for c in classes:
-        rows = [X_train[i] for i in range(n) if y_train[i] == c]
-        count = len(rows)
-        features = len(X_train[0])
+    # Grouping the training instances based on the output classes in map P.
+    for i, c in enumerate(y_train):
+        P.setdefault(c, []).append(X_train[i])
 
-        means = []
-        variances = []
+    H = sorted(P.keys())
 
-        for j in range(features):
-            vals = [row[j] for row in rows]
-            mean = sum(vals) / count
-            var = sum((x - mean) ** 2 for x in vals) / count
+    # Map to store the mean and variance vectors for each output class
+    STATS = {}
 
-            means.append(mean)
-            variances.append(var + eps)
+    for c in H:
+        data = P[c]
+        
+        n = len(data)
+        mean = [0] * d
+        var = [0] * d
+        for j in range(d):
+            for i in range(n):
+                mean[j] += data[i][j]
+            mean[j] /= n
 
-        prior = count / n
-        stats[c] = (prior, means, variances)
+            for i in range(n):
+                var[j] += (data[i][j] - mean[j]) ** 2
+            var[j] /= n
 
-    result = []
+        STATS[c] =(mean, var)
 
-    for x in X_test:
-        best_class = None
-        best_score = float('-inf')
+    # To find the log likelihood of a test sample X given the Gaussian Distribution of the specific class (mean and vars of class c) 
+    def find(x, mean, var):
+        S = 0
+        for j in range(d):
+            A = -0.5 * math.log(2 * math.pi * (var[j] + eps))
+            B = -((x[j] - mean[j]) ** 2 / (2 * var[j] + eps))
+            S += (A + B)
 
-        for c in classes:
-            prior, means, variances = stats[c]
-            score = math.log(prior)
+        return S
 
-            for j in range(len(x)):
-                var = variances[j]
-                mean = means[j]
+    # Store the outputs of test data.
+    ans = []
 
-                score += -0.5 * math.log(2 * math.pi * var)
-                score += -((x[j] - mean) ** 2) / (2 * var)
+    
+    for X in X_test:
+        M, cl = -float("inf"), -1
+        for c in H:
+            mean, var = STATS[c]
 
-            if score > best_score:
-                best_score = score
-                best_class = c
+            # Log prior probability of the given class c
+            p = math.log(len(P[c]) / total)
 
-        result.append(int(best_class))
+            s = find(X, mean, var)
 
-    return result
+            # Log posterior for each class
+            res = p + s
+
+            # Assigning the output class based on maximum log posterior
+            if res > M:
+                M = res
+                cl = c
+
+        ans.append(cl)
+
+    return ans
+    
+        
+        
+    
