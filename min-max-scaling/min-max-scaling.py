@@ -1,20 +1,15 @@
-
-def min_max_scaling(data):
-    rows = len(data)
-    cols = len(data[0])
-
-    result = [[0.0] * cols for _ in range(rows)]
-
-    for j in range(cols):
-        col_min = min(data[i][j] for i in range(rows))
-        col_max = max(data[i][j] for i in range(rows))
-
-        for i in range(rows):
-            if col_max == col_min:
-                result[i][j] = 0.0
+def min_max_scaling(data: list) -> list:
+    """
+    Returns each data column scaled to the range from 0 through 1.
+    """
+    # Write code here
+    scaled = [[0 for i in range(len(data[0]))] for i in range(len(data))]
+    mins = [min(col) for col in zip(*data)]
+    maxs = [max(col) for col in zip(*data)]
+    for j in range(len(data[0])):
+        for i in range(len(data)):
+            if mins[j] == maxs[j]:
+                scaled[i][j] = 0.0
             else:
-                result[i][j] = (
-                    data[i][j] - col_min
-                ) / (col_max - col_min)
-
-    return result
+                scaled[i][j] = (data[i][j] - mins[j])/(maxs[j]-mins[j])
+    return scaled
